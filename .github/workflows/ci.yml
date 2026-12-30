@@ -1,0 +1,47 @@
+# Builds Culkan and runs all tests that need no GPU. The ones in tests/hardware have to be run by hand.
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC 11, the oldest that works
+            os: ubuntu-22.04
+          - name: GCC 11 on Arm, as on a Jetson
+            os: ubuntu-22.04-arm
+          - name: GCC 15
+            os: ubuntu-26.04
+          - name: Clang 18
+            os: ubuntu-24.04
+            options: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          - name: Address sanitizer
+            os: ubuntu-24.04
+            options: -DCMAKE_BUILD_TYPE=Debug
+            flags: -fsanitize=address,undefined -fno-sanitize-recover=all
+          - name: Thread sanitizer
+            os: ubuntu-24.04
+            options: -DCMAKE_BUILD_TYPE=Debug
+            flags: -fsanitize=thread
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Ubuntu makes addresses more random than the thread sanitizer can cope with.
+      - if: contains(matrix.flags, 'thread')
+        run: sudo sysctl vm.mmap_rnd_bits=28
+
+      - run: cmake -B build -DCMAKE_COMPILE_WARNING_AS_ERROR=ON ${{ matrix.options }}
+        env:
+          CFLAGS: ${{ matrix.flags }}
+          CXXFLAGS: ${{ matrix.flags }}
+      - run: cmake --build build -j $(nproc)
+      - run: ctest --test-dir build -j $(nproc) --output-on-failure

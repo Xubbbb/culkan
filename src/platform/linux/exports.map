@@ -1,0 +1,10 @@
+/* The functions of libculkan.so that other libraries and programs can see. Everything else is hidden,
+ * and so is the library's own copy of the C++ runtime. */
+{
+    global:
+        ioctl;
+        close;
+        culkan_*;
+    local:
+        *;
+};

@@ -1,0 +1,5 @@
+/* What the program sees of the library: only the functions that it replaces. */
+{
+    global: ioctl; close;
+    local: *;
+};

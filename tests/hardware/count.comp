@@ -1,0 +1,9 @@
+#version 460
+// Adds 1 to a number, so the number tells how often this has run.
+#extension GL_EXT_buffer_reference : require
+
+layout(local_size_x = 1) in;
+layout(buffer_reference) buffer Number { uint value; };
+layout(push_constant) uniform Arguments { Number number; };
+
+void main() { atomicAdd(number.value, 1); }
